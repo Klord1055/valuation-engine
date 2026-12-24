@@ -1,0 +1,90 @@
+name: Verify live apps
+# Opens the two live demos in a headless browser, wakes them if asleep, and checks each runs the fixed code
+# by feeding it an input that the old code got wrong.
+on:
+  push:
+    branches: ['claude/project-thread-vksje1']
+    paths: ['.github/workflows/verify-live.yml']
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: klord1055/valueos
+          path: valueos
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install playwright==1.48.0
+          python -m playwright install --with-deps chromium
+      - name: Check both apps
+        shell: python
+        run: |
+          import csv, io, sys
+          from playwright.sync_api import sync_playwright
+
+          CASE = "valueos/evals/cases/02_messy_formats/"
+          failures = []
+
+          def open_app(page, url):
+              page.goto(url, timeout=120_000)
+              page.wait_for_timeout(8_000)
+              wake = page.get_by_role("button", name="Yes, get this app back up!")
+              if wake.count():
+                  wake.first.click()
+                  print(f"{url}: was asleep, woke it")
+                  page.wait_for_timeout(120_000)
+                  page.goto(url, timeout=120_000)
+              page.wait_for_selector("[data-testid='stMain'] h1", timeout=180_000)
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+
+              page = browser.new_page(viewport={"width": 1400, "height": 1000})
+              open_app(page, "https://klord-valueos.streamlit.app/~/+/")
+              page.get_by_text("Upload my own files").click()
+              page.wait_for_timeout(5_000)
+              inputs = page.locator("[data-testid='stFileUploaderDropzoneInput']")
+              for i, name in enumerate(["transactions", "apps", "benefits", "fx"]):
+                  inputs.nth(i).set_input_files(CASE + name + ".csv")
+                  page.wait_for_timeout(4_000)
+              page.wait_for_timeout(10_000)
+              metrics = page.locator("[data-testid='stMetric']").all_inner_texts()[:4]
+              print("ValueOS metrics on the messy file:", metrics)
+              page.screenshot(path="valueos.png", full_page=True)
+              joined = " | ".join(metrics)
+              if "$1.4K" in joined and "150%" in joined:
+                  print("ValueOS: PASS, fixed code is live (old code showed $100 and 400% on this file)")
+              else:
+                  failures.append("ValueOS: expected $1.4K cost and 150% return, got " + joined)
+
+              page = browser.new_page(viewport={"width": 1400, "height": 1000})
+              open_app(page, "https://klord-valuation-engine.streamlit.app/~/+/")
+              box = page.get_by_label("Company name")
+              box.fill("=1+1")
+              box.press("Enter")
+              page.wait_for_timeout(10_000)
+              with page.expect_download(timeout=60_000) as dl:
+                  page.get_by_role("button", name="Download one page summary (CSV)").click()
+              rows = list(csv.reader(io.StringIO(open(dl.value.path()).read())))
+              company = next((r[1] for r in rows if r and r[0] == "Company"), None)
+              print("Valuation summary CSV company cell:", repr(company))
+              page.screenshot(path="valuation.png", full_page=True)
+              if company == "'=1+1":
+                  print("Valuation Engine: PASS, fixed code is live (old code wrote =1+1 as a formula)")
+              else:
+                  failures.append(f"Valuation Engine: expected '=1+1 in the summary CSV, got {company!r}")
+              browser.close()
+
+          if failures:
+              print("\n".join(failures))
+              sys.exit(1)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-screenshots
+          path: "*.png"
