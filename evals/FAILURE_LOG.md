@@ -13,3 +13,11 @@
 | # | What | Why it is open |
 |---|---|---|
 | O1 | The Streamlit page itself was not started in this workspace | Streamlit is not installed here, and installing a project's listed packages waits on Klord's yes. The page calls `validate` and `safe_csv`, which the tests cover |
+
+## Stress round (Dec 24 2026)
+
+| Id | Input | Before | Now | Test |
+|---|---|---|---|---|
+| S1 | Peer multiple of infinity or 1e308 | numpy warning, peer median could come out not a number | Ignored; only finite multiples from 0 to 1,000 count | test_infinite_and_absurd_multiples_are_ignored, test_bad_peer_tables_give_finite_values_or_none |
+
+Held without changes: 400 random companies across every slider range (tests) and 2,775 in the probe gave no crash and no infinite value; growth of minus 99%, margins at both bounds, $1B debt and terminal growth just under the discount rate all value; 5 x 10,000 simulations in 0.01 s and repeat runs are identical; peer tables with text, blanks or formula strings return no value without error.

@@ -35,6 +35,7 @@ class Assumptions:
 
 MIN_MARGIN, MAX_MARGIN = -0.5, 0.95
 MAX_TAX_RATE = 0.6
+MAX_PEER_MULTIPLE = 1000.0
 
 
 def validate(a: Assumptions) -> list[str]:
@@ -147,7 +148,7 @@ def comps_value(a: Assumptions, peers: pd.DataFrame) -> dict:
     out = {}
     for col, metric in (("EV/EBITDA", f["EBITDA"]), ("EV/Revenue", f["Revenue"])):
         vals = pd.to_numeric(peers[col], errors="coerce").dropna() if col in peers else pd.Series(dtype=float)
-        vals = vals[vals > 0]
+        vals = vals[np.isfinite(vals) & (vals > 0) & (vals <= MAX_PEER_MULTIPLE)]
         if vals.empty:
             out[col] = dict(low=np.nan, mid=np.nan, high=np.nan, multiple=np.nan)
             continue
