@@ -70,6 +70,29 @@ jobs:
               else:
                   failures.append("ValueOS: expected $1.4K cost and 150% return, got " + joined)
 
+              # Stress check: the same transactions saved as UTF-16 with upper case, spaced headers.
+              # The old code could not read this file at all; the fixed code must give the same numbers.
+              raw = open(CASE + "transactions.csv", encoding="utf-8-sig").read()
+              head, rest = raw.split("\n", 1)
+              open("hostile_transactions.csv", "wb").write((head.upper().replace("_", " ") + "\n" + rest).encode("utf-16"))
+              page = browser.new_page(viewport={"width": 1400, "height": 1000})
+              open_app(page, "https://klord-valueos.streamlit.app/~/+/")
+              page.get_by_text("Upload my own files").click()
+              page.wait_for_timeout(5_000)
+              inputs = page.locator("[data-testid='stFileUploaderDropzoneInput']")
+              for i, path in enumerate(["hostile_transactions.csv", CASE + "apps.csv", CASE + "benefits.csv", CASE + "fx.csv"]):
+                  inputs.nth(i).set_input_files(path)
+                  page.wait_for_timeout(4_000)
+              page.wait_for_timeout(10_000)
+              metrics = page.locator("[data-testid='stMetric']").all_inner_texts()[:4]
+              print("ValueOS metrics on the UTF-16, upper case header file:", metrics)
+              page.screenshot(path="valueos_stress.png", full_page=True)
+              joined = " | ".join(metrics)
+              if "$1.4K" in joined and "150%" in joined:
+                  print("ValueOS stress: PASS, encoding and header fixes are live")
+              else:
+                  failures.append("ValueOS stress: expected $1.4K cost and 150% return, got " + joined)
+
               page = browser.new_page(viewport={"width": 1400, "height": 1000})
               open_app(page, "https://klord-valuation-engine.streamlit.app/~/+/")
               box = page.get_by_label("Company name")
