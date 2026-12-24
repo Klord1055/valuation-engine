@@ -16,7 +16,8 @@ importlib.reload(ui)  # pick up ui.py changes on hot redeploy
 from ui import intro, note, GOLD, GREEN, GREY, NAVY, RED, setup, takeaway, wrap
 from valuation.model import (SAMPLE_PEERS, Assumptions, blended_dcf, comps_value, dcf, forecast, lbo,
                              max_entry_multiple, monte_carlo, recommendation, sensitivity, solve_shift,
-                             tornado, wacc)
+                             tornado, validate, wacc)
+from valuation.export import safe_csv
 
 st.set_page_config(page_title="Valuation & Deal Engine", page_icon="📈", layout="wide")
 setup()
@@ -81,6 +82,10 @@ st.title("Valuation & Deal Engine")
 intro("Four standard valuation methods side by side, plus a reverse DCF that shows what today's price "
            "already assumes. Defaults describe a fictional mid cap company. Change anything in the left panel.")
 
+for problem in validate(a):
+    st.error(problem)
+if validate(a):
+    st.stop()
 w = wacc(a)
 safe_name = "".join(ch if ch.isalnum() else "_" for ch in name) or "company"
 if w["wacc"] <= tg + 0.005:
@@ -193,7 +198,7 @@ with tabs[0]:
                   f"${comps['EV/EBITDA']['mid']:,.2f}", f"${comps['EV/Revenue']['mid']:,.2f}",
                   f"{avg_g + need_dg:.1%}" if need_dg is not None else "out of range",
                   f"{lb['irr']:.1%}" if lb else "n/a"]})
-    st.download_button("Download one page summary (CSV)", brief.to_csv(index=False), f"{safe_name}_valuation_summary.csv")
+    st.download_button("Download one page summary (CSV)", safe_csv(brief), f"{safe_name}_valuation_summary.csv")
 
 # What the price assumes
 with tabs[1]:

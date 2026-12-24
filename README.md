@@ -20,6 +20,10 @@ My equity research work, including the DCF behind my Anterix BUY call, the Moody
 | Monte Carlo | Thousands of simulated DCFs, value distribution, chance of beating the price, downside at the 5th percentile |
 | Methodology | How every number is calculated |
 
+## Known-answer evals
+
+Fourteen textbook cases in [`evals/`](evals/README.md), each worked out by hand, check every method: two DCFs, WACC, comps, three buyouts, the reverse DCF, the simulation, input checks and the BUY, HOLD, SELL lines. Several are clean identities, such as a buyout whose IRR must come out at exactly 10%. They pass 37 of 37 checks. Each case fails when scored against another case's answers, and nine planted analyst mistakes are each caught. The code before the evals scored 34 of 37, and [the failure log](evals/FAILURE_LOG.md) lists the three fixes.
+
 ## Tech
 
 Python, pandas, NumPy, Plotly, Streamlit, pytest. All finance logic lives in `valuation/model.py` as pure, tested functions, separate from the interface in `app.py`.
@@ -29,7 +33,9 @@ Python, pandas, NumPy, Plotly, Streamlit, pytest. All finance logic lives in `va
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
-pytest -q
+pip install -r requirements-dev.txt
+python -m pytest -q
+python evals/run_evals.py
 ```
 
 Default inputs describe a fictional company. Not investment advice.

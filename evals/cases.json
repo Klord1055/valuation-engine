@@ -1,0 +1,568 @@
+[
+ {
+  "name": "dcf_gordon_flat",
+  "kind": "dcf",
+  "inputs": {
+   "revenue0": 100,
+   "growth": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ebitda_margin": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "da_pct": 0,
+   "capex_pct": 0,
+   "nwc_pct": 0,
+   "tax_rate": 0,
+   "debt": 50,
+   "cash": 10,
+   "shares": 10,
+   "price": 15,
+   "terminal_growth": 0,
+   "exit_multiple": 8
+  },
+  "call": {
+   "discount": 0.1,
+   "tg": 0.0,
+   "method": "gordon"
+  },
+  "hand_calc": [
+   "Free cash flow is 20 every year (margin 20% of 100, no tax, capex or working capital)",
+   "With mid year discounting, five years plus the long run value add up to one perpetuity paid from mid year 1",
+   "EV = 20 / 0.10 x 1.10^0.5 = 209.7618; equity = 209.7618 - 50 debt + 10 cash = 169.7618; per share / 10"
+  ],
+  "expected": {
+   "ev": 209.76176963403032,
+   "equity": 169.76176963403032,
+   "per_share": 16.97617696340303
+  }
+ },
+ {
+  "name": "dcf_gordon_growing",
+  "kind": "dcf",
+  "inputs": {
+   "revenue0": 100,
+   "growth": [
+    0.03,
+    0.03,
+    0.03,
+    0.03,
+    0.03
+   ],
+   "ebitda_margin": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "da_pct": 0,
+   "capex_pct": 0,
+   "nwc_pct": 0,
+   "tax_rate": 0,
+   "debt": 50,
+   "cash": 10,
+   "shares": 10,
+   "price": 15,
+   "terminal_growth": 0.03,
+   "exit_multiple": 8
+  },
+  "call": {
+   "discount": 0.1,
+   "tg": 0.03,
+   "method": "gordon"
+  },
+  "hand_calc": [
+   "Cash flow grows 3% a year forever from 20.6 in year 1, so the whole stream is one growing perpetuity",
+   "EV = 20.6 / (0.10 - 0.03) x 1.10^0.5 = 308.6495; per share = (308.6495 - 40) / 10"
+  ],
+  "expected": {
+   "ev": 308.64946103293033,
+   "per_share": 26.864946103293033
+  }
+ },
+ {
+  "name": "dcf_exit_multiple_flat",
+  "kind": "dcf",
+  "inputs": {
+   "revenue0": 100,
+   "growth": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ebitda_margin": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "da_pct": 0,
+   "capex_pct": 0,
+   "nwc_pct": 0,
+   "tax_rate": 0,
+   "debt": 50,
+   "cash": 10,
+   "shares": 10,
+   "price": 15,
+   "terminal_growth": 0,
+   "exit_multiple": 8
+  },
+  "call": {
+   "discount": 0.1,
+   "method": "exit"
+  },
+  "hand_calc": [
+   "Five mid year flows: 20 x 1.10^0.5 x (1 - 1.10^-5) / 0.10 = 79.5162",
+   "Sale at 8 x 20 EBITDA = 160 at the end of year 5: 160 / 1.10^5 = 99.3474",
+   "EV = 178.8636; per share = (178.8636 - 40) / 10"
+  ],
+  "expected": {
+   "pv_tv": 99.34741168946479,
+   "ev": 178.86362579510336,
+   "per_share": 13.886362579510337
+  }
+ },
+ {
+  "name": "forecast_working_capital_and_tax",
+  "kind": "forecast",
+  "inputs": {
+   "revenue0": 100,
+   "growth": [
+    0.1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ebitda_margin": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "da_pct": 0.05,
+   "capex_pct": 0.05,
+   "nwc_pct": 0.1,
+   "tax_rate": 0.25,
+   "debt": 50,
+   "cash": 10,
+   "shares": 10,
+   "price": 15,
+   "terminal_growth": 0,
+   "exit_multiple": 8
+  },
+  "hand_calc": [
+   "Year 1: revenue 110, EBITDA 22, D&A 5.5, EBIT 16.5, tax 25% leaves 12.375",
+   "Working capital goes from 10 to 11, a 1 use of cash; capex 5.5 offsets D&A 5.5",
+   "FCF year 1 = 12.375 + 5.5 - 5.5 - 1 = 11.375; years 2 to 5 have no growth, so 12.375"
+  ],
+  "expected": {
+   "FCF": [
+    11.375,
+    12.375,
+    12.375,
+    12.375,
+    12.375
+   ],
+   "dNWC": [
+    1,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ {
+  "name": "wacc_textbook",
+  "kind": "wacc",
+  "inputs": {
+   "price": 20,
+   "shares": 50,
+   "debt": 500,
+   "risk_free": 0.04,
+   "beta": 1.2,
+   "erp": 0.05,
+   "pre_tax_cost_debt": 0.06,
+   "tax_rate": 0.25
+  },
+  "hand_calc": [
+   "Cost of equity = 4% + 1.2 x 5% = 10%; after tax debt = 6% x 0.75 = 4.5%",
+   "Equity 20 x 50 = 1,000 and debt 500, so weights 2/3 and 1/3",
+   "WACC = 2/3 x 10% + 1/3 x 4.5% = 8.1667%"
+  ],
+  "expected": {
+   "cost_equity": 0.1,
+   "after_tax_debt": 0.045,
+   "we": 0.6666666666666666,
+   "wacc": 0.08166666666666667
+  }
+ },
+ {
+  "name": "comps_messy_peers",
+  "kind": "comps",
+  "inputs": {
+   "revenue0": 100,
+   "growth": [
+    0.1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ebitda_margin": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "da_pct": 0,
+   "capex_pct": 0,
+   "nwc_pct": 0,
+   "tax_rate": 0,
+   "debt": 50,
+   "cash": 10,
+   "shares": 10,
+   "price": 15,
+   "terminal_growth": 0,
+   "exit_multiple": 8
+  },
+  "peers": {
+   "EV/EBITDA": [
+    8,
+    10,
+    12,
+    18,
+    "n/a",
+    -3,
+    null
+   ],
+   "EV/Revenue": [
+    1,
+    2,
+    3,
+    4,
+    "",
+    -1,
+    "abc"
+   ]
+  },
+  "hand_calc": [
+   "Blank, text and negative multiples are ignored, leaving 8, 10, 12, 18 and 1, 2, 3, 4",
+   "Next year EBITDA 22 and revenue 110. EV/EBITDA median 11 (the mean would be 12) -> (242 - 40) / 10 = 20.20",
+   "25th percentile 8 + 0.75 x 2 = 9.5 -> 16.90; 75th percentile 12 + 0.25 x 6 = 13.5 -> (297 - 40) / 10 = 25.70",
+   "EV/Revenue median 2.5 -> 23.50; 1.75 -> 15.25; 3.25 -> 31.75"
+  ],
+  "expected": {
+   "EV/EBITDA.mid": 20.2,
+   "EV/EBITDA.low": 16.9,
+   "EV/EBITDA.high": 25.7,
+   "EV/Revenue.mid": 23.5,
+   "EV/Revenue.low": 15.25,
+   "EV/Revenue.high": 31.75
+  }
+ },
+ {
+  "name": "lbo_levered_flat",
+  "kind": "lbo",
+  "inputs": {
+   "revenue0": 100,
+   "growth": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ebitda_margin": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "da_pct": 0,
+   "capex_pct": 0,
+   "nwc_pct": 0,
+   "tax_rate": 0,
+   "debt": 50,
+   "cash": 10,
+   "shares": 10,
+   "price": 15,
+   "terminal_growth": 0,
+   "exit_multiple": 8
+  },
+  "call": {
+   "entry_multiple": 10,
+   "leverage": 5,
+   "rate": 0.1,
+   "exit_multiple": 10
+  },
+  "hand_calc": [
+   "Pay 10 x 20 = 200 with 100 debt and 100 equity; each year 20 of cash pays interest then debt",
+   "Debt: 100 -> 90 -> 79 -> 66.9 -> 53.59 -> 38.949 (each year 1.1 x debt - 20)",
+   "Sell at 10 x 20 = 200; equity 200 - 38.949 = 161.051; MOIC 1.61051 = 1.1^5, so IRR exactly 10%"
+  ],
+  "expected": {
+   "equity_in": 100,
+   "ending_debt": 38.949,
+   "equity_out": 161.051,
+   "moic": 1.61051,
+   "irr": 0.1
+  }
+ },
+ {
+  "name": "lbo_no_debt",
+  "kind": "lbo",
+  "inputs": {
+   "revenue0": 100,
+   "growth": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ebitda_margin": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "da_pct": 0,
+   "capex_pct": 0,
+   "nwc_pct": 0,
+   "tax_rate": 0,
+   "debt": 50,
+   "cash": 10,
+   "shares": 10,
+   "price": 15,
+   "terminal_growth": 0,
+   "exit_multiple": 8
+  },
+  "call": {
+   "entry_multiple": 10,
+   "leverage": 0,
+   "rate": 0.1,
+   "exit_multiple": 10
+  },
+  "hand_calc": [
+   "All equity: pay 200, keep 20 a year as cash, 100 by year 5",
+   "Sell for 200 plus 100 cash = 300; MOIC 1.5; IRR = 1.5^(1/5) - 1 = 8.4472%"
+  ],
+  "expected": {
+   "equity_in": 200,
+   "equity_out": 300,
+   "moic": 1.5,
+   "irr": 0.08447177119769855
+  }
+ },
+ {
+  "name": "lbo_interest_tax_shield",
+  "kind": "lbo",
+  "inputs": {
+   "revenue0": 100,
+   "growth": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ebitda_margin": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "da_pct": 0,
+   "capex_pct": 0,
+   "nwc_pct": 0,
+   "tax_rate": 0.25,
+   "debt": 50,
+   "cash": 10,
+   "shares": 10,
+   "price": 15,
+   "terminal_growth": 0,
+   "exit_multiple": 8
+  },
+  "call": {
+   "entry_multiple": 10,
+   "leverage": 5,
+   "rate": 0.1,
+   "exit_multiple": 10
+  },
+  "hand_calc": [
+   "After tax cash is 15 a year; interest costs 10% x 0.75 = 7.5% after tax",
+   "Debt each year = 1.075 x debt - 15, ending at 56.4371; equity out 200 - 56.4371 = 143.5629",
+   "MOIC = 1.075^5 = 1.43563 and IRR exactly 7.5%, because the business yields 15 / 200 = 7.5%, the same as the after tax cost of debt"
+  ],
+  "expected": {
+   "ending_debt": 56.43706738281253,
+   "moic": 1.4356293261718747,
+   "irr": 0.075
+  }
+ },
+ {
+  "name": "reverse_dcf_round_trip",
+  "kind": "reverse_dcf",
+  "inputs": {},
+  "call": {
+   "shift": 0.02
+  },
+  "hand_calc": [
+   "Price the company at the value it would have with 2 more points of growth every year",
+   "The reverse DCF must find that 2 point shift again, to within 0.0001 points"
+  ],
+  "expected": {
+   "found_shift": 0.02
+  }
+ },
+ {
+  "name": "monte_carlo_no_uncertainty_matches_dcf",
+  "kind": "monte_carlo",
+  "inputs": {
+   "ebitda_margin": [
+    -0.05,
+    0.0,
+    0.05,
+    0.1,
+    0.12
+   ]
+  },
+  "hand_calc": [
+   "With every uncertainty set to zero, each simulation is the plain blended DCF",
+   "A loss making first year (margin -5%) must be valued the same way in both paths"
+  ],
+  "expected": {
+   "max_gap_to_blended_dcf": 0
+  }
+ },
+ {
+  "name": "validation_stops_bad_inputs",
+  "kind": "validate",
+  "inputs": {
+   "shares": 0,
+   "growth": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "tax_rate": 1.5,
+   "ebitda_margin": [
+    0.2,
+    0.2,
+    1.2,
+    0.2,
+    0.2
+   ]
+  },
+  "hand_calc": [
+   "Zero shares, three growth years against five margins, a 150% tax rate and a 120% margin each get their own error"
+  ],
+  "expected": {
+   "problems": [
+    "Growth has 3 years and margin has 5; give one of each per year.",
+    "Shares outstanding must be above zero.",
+    "EBITDA margins must sit between -50% and 95%.",
+    "Tax rate must be between 0% and 60%."
+   ]
+  }
+ },
+ {
+  "name": "gordon_needs_rate_above_growth",
+  "kind": "dcf_error",
+  "inputs": {
+   "revenue0": 100,
+   "growth": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ebitda_margin": [
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "da_pct": 0,
+   "capex_pct": 0,
+   "nwc_pct": 0,
+   "tax_rate": 0,
+   "debt": 50,
+   "cash": 10,
+   "shares": 10,
+   "price": 15,
+   "terminal_growth": 0,
+   "exit_multiple": 8
+  },
+  "call": {
+   "discount": 0.02,
+   "tg": 0.03
+  },
+  "hand_calc": [
+   "A discount rate below long run growth gives a negative, meaningless value, so the model must refuse"
+  ],
+  "expected": {
+   "raises": "ValueError"
+  }
+ },
+ {
+  "name": "recommendation_thresholds",
+  "kind": "recommendation",
+  "calls": [
+   [
+    115,
+    100,
+    0.6
+   ],
+   [
+    114.9,
+    100,
+    0.9
+   ],
+   [
+    85,
+    100,
+    0.4
+   ],
+   [
+    85,
+    100,
+    0.41
+   ]
+  ],
+  "hand_calc": [
+   "115 against 100 is exactly 15% upside, the BUY line, so it must be BUY even though 1.15 - 1 is 0.1499999 in floating point",
+   "BUY needs at least 15% upside and 60% of simulations above price; SELL needs 15% downside and at most 40%",
+   "114.9 is 14.9% upside, so HOLD; 85 with 41% of simulations above price is also HOLD"
+  ],
+  "expected": {
+   "calls": [
+    "BUY",
+    "HOLD",
+    "SELL",
+    "HOLD"
+   ]
+  }
+ }
+]

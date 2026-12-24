@@ -33,7 +33,45 @@ class Assumptions:
     exit_multiple: float = 11.0      # EV / EBITDA
 
 
+MIN_MARGIN, MAX_MARGIN = -0.5, 0.95
+MAX_TAX_RATE = 0.6
+
+
+def validate(a: Assumptions) -> list[str]:
+    """Plain English problems with a set of assumptions. Empty list means the model can run."""
+    p = []
+    if len(a.growth) == 0 or len(a.growth) != len(a.ebitda_margin):
+        p.append(f"Growth has {len(a.growth)} years and margin has {len(a.ebitda_margin)}; give one of each per year.")
+    if a.revenue0 <= 0:
+        p.append("Last year revenue must be above zero.")
+    if a.shares <= 0:
+        p.append("Shares outstanding must be above zero.")
+    if a.price <= 0:
+        p.append("Share price must be above zero.")
+    if any(g <= -1 for g in a.growth):
+        p.append("Revenue growth cannot be -100% or lower.")
+    if any(not MIN_MARGIN <= m <= MAX_MARGIN for m in a.ebitda_margin):
+        p.append(f"EBITDA margins must sit between {MIN_MARGIN:.0%} and {MAX_MARGIN:.0%}.")
+    if not 0 <= a.tax_rate <= MAX_TAX_RATE:
+        p.append(f"Tax rate must be between 0% and {MAX_TAX_RATE:.0%}.")
+    if min(a.da_pct, a.capex_pct) < 0:
+        p.append("D&A and capex cannot be negative.")
+    if min(a.debt, a.cash) < 0:
+        p.append("Debt and cash cannot be negative.")
+    if a.exit_multiple <= 0:
+        p.append("Exit multiple must be above zero.")
+    if a.beta < 0 or a.erp < 0 or a.pre_tax_cost_debt < 0:
+        p.append("Beta, equity risk premium and cost of debt cannot be negative.")
+    return p
+
+
+def clip_margin(m):
+    return np.clip(m, MIN_MARGIN, MAX_MARGIN)
+
+
 def forecast(a: Assumptions) -> pd.DataFrame:
+    if len(a.growth) != len(a.ebitda_margin):
+        raise ValueError("Growth and margin need one value per forecast year")
     rows, rev = [], a.revenue0
     nwc_prev = a.revenue0 * a.nwc_pct
     for i, (g, m) in enumerate(zip(a.growth, a.ebitda_margin), start=1):
@@ -153,7 +191,7 @@ def blended_dcf_vec(a: Assumptions, dg, dm, w, g) -> np.ndarray:
     growth shifts, margin shifts, discount rates and long run growth rates. Matches dcf() exactly."""
     dg, dm, w, g = (np.asarray(x, dtype=float)[:, None] for x in (dg, dm, w, g))
     growth = np.asarray(a.growth)[None, :] + dg
-    margin = np.clip(np.asarray(a.ebitda_margin)[None, :] + dm, 0.0, 0.95)
+    margin = clip_margin(np.asarray(a.ebitda_margin)[None, :] + dm)
     rev = a.revenue0 * np.cumprod(1 + growth, axis=1)
     prev = np.concatenate([np.full((rev.shape[0], 1), a.revenue0), rev[:, :-1]], axis=1)
     ebitda = rev * margin
@@ -201,7 +239,7 @@ def max_entry_multiple(a: Assumptions, leverage: float, rate: float, exit_multip
 
 
 def recommendation(value: float, price: float, prob_up: float) -> tuple[str, str]:
-    upside = value / price - 1
+    upside = round(value / price - 1, 9)
     if not np.isfinite(prob_up):
         move = f"{upside:.0%} upside" if upside >= 0 else f"{abs(upside):.0%} downside"
         return "HOLD", f"{move} to blended value. Simulations were unavailable, so no BUY or SELL is given"
@@ -222,7 +260,7 @@ SAMPLE_PEERS = pd.DataFrame({
 
 def _shift(a: Assumptions, dg: float = 0.0, dm: float = 0.0) -> Assumptions:
     return replace(a, growth=tuple(x + dg for x in a.growth),
-                   ebitda_margin=tuple(min(0.95, max(0.0, x + dm)) for x in a.ebitda_margin))
+                   ebitda_margin=tuple(float(clip_margin(x + dm)) for x in a.ebitda_margin))
 
 
 def blended_dcf(a: Assumptions, discount: float | None = None) -> float:

@@ -1,0 +1,14 @@
+# Failure log
+
+| # | Found by | What went wrong | Evidence before the fix | Fix | Now |
+|---|---|---|---|---|---|
+| F1 | recommendation_thresholds | Exactly 15% upside came out HOLD, not BUY | 115 vs 100 gives 1.15 - 1 = 0.1499999 in floating point | Upside is rounded to 9 places before the comparison | Pass |
+| F2 | monte_carlo_no_uncertainty_matches_dcf | The simulation clipped margins at 0% while the plain DCF did not, so a loss making year got two different values | With no uncertainty, draws were $0.40 a share away from the DCF | One `clip_margin` with the same -50% to 95% bounds in both paths, and inputs outside it are rejected | Pass |
+| F3 | validation_stops_bad_inputs | Assumptions were never checked: zero shares gave an infinite share price, 3 growth years against 5 margins silently became a 3 year model, a 150% tax rate ran | Per share value `inf`; forecast of 3 years; per share -$39.97 at 150% tax | `validate()` returns plain errors and the app stops on them; `forecast` refuses mismatched years | Pass |
+| F4 | test_summary_csv_neutralises_formulas_but_keeps_numbers | The one page summary CSV wrote the company name as typed, so a name starting with = ran as a formula in Excel | `=HYPERLINK(...)` written as is | `safe_csv` adds an apostrophe to formula text and leaves numbers like +12.5% alone | Pass |
+
+## Open
+
+| # | What | Why it is open |
+|---|---|---|
+| O1 | The Streamlit page itself was not started in this workspace | Streamlit is not installed here, and installing a project's listed packages waits on Klord's yes. The page calls `validate` and `safe_csv`, which the tests cover |
