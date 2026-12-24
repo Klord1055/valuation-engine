@@ -486,6 +486,24 @@
   }
  },
  {
+  "name": "validation_accepts_good_inputs_and_rejects_blanks",
+  "kind": "validate_pair",
+  "inputs": {},
+  "bad_inputs": {
+   "price": "not a number"
+  },
+  "hand_calc": [
+   "The default company is valid and must raise no error",
+   "A blank share price (not a number) must be stopped, not passed through as NaN"
+  ],
+  "expected": {
+   "good_problems": [],
+   "bad_problems": [
+    "Every input must be a number; one is blank or not a number."
+   ]
+  }
+ },
+ {
   "name": "gordon_needs_rate_above_growth",
   "kind": "dcf_error",
   "inputs": {

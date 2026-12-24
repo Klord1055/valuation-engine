@@ -6,9 +6,9 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "evals"))
-import run_evals as EV  # noqa: E402
+import run_evals as EV
 
-from valuation.export import safe_csv  # noqa: E402
+from valuation.export import safe_csv
 
 MODEL = EV.load_model()
 
@@ -26,6 +26,10 @@ def test_swapped_answers_fail():
 def test_every_planted_bug_is_caught():
     missed = [m for m, cases in EV.run_mutants().items() if not cases]
     assert not missed, missed
+
+
+def test_every_answer_is_sensitive_to_a_small_error():
+    assert not EV.run_perturbations(MODEL)
 
 
 def test_suite_is_deterministic():

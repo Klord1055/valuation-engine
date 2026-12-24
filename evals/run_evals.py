@@ -33,7 +33,8 @@ def load_model(source: str | None = None) -> types.ModuleType:
 
 
 def build(M, inputs: dict):
-    kw = {k: tuple(v) if isinstance(v, list) else v for k, v in inputs.items()}
+    kw = {k: tuple(v) if isinstance(v, list) else (float("nan") if v == "not a number" else v)
+          for k, v in inputs.items()}
     return replace(M.Assumptions(), **kw)
 
 
@@ -60,12 +61,14 @@ def outputs(M, case: dict) -> dict:
     if kind == "monte_carlo":
         draws = M.monte_carlo(a, n=200, growth_sd=0, margin_sd=0, wacc_sd=0, tg_sd=0)
         return {"max_gap_to_blended_dcf": float(np.max(np.abs(draws - M.blended_dcf(a))))}
+    if kind == "validate_pair":
+        return {"good_problems": M.validate(a), "bad_problems": M.validate(build(M, case["bad_inputs"]))}
     if kind == "validate":
         return {"problems": M.validate(a)}
     if kind == "dcf_error":
         try:
             M.dcf(a, **call)
-        except Exception as exc:  # noqa: BLE001 - the error type is the answer being checked
+        except Exception as exc:
             return {"raises": type(exc).__name__}
         return {"raises": None}
     if kind == "recommendation":
@@ -87,9 +90,10 @@ def close(expected, actual) -> bool:
 def score(M, case: dict, expected: dict) -> list[tuple[str, bool, str]]:
     try:
         out = outputs(M, case)
-    except Exception as exc:  # noqa: BLE001 - a crash is a failed case
+    except Exception as exc:
         return [("no_crash", False, f"{type(exc).__name__}: {exc}")]
-    return [(k, close(v, out.get(k)), f"expected {v}, got {out.get(k)}") for k, v in expected.items()]
+    return [(k, k in out and close(v, out[k]), f"expected {v}, got {out.get(k, 'no such field')}")
+            for k, v in expected.items()]
 
 
 def cases() -> list[dict]:
@@ -109,6 +113,22 @@ def run_swaps(M=None) -> list[tuple[str, list]]:
 
 def ok(checks) -> bool:
     return bool(checks) and all(passed for _, passed, _ in checks)
+
+
+def perturbations(case: dict):
+    """Every numeric answer nudged by 0.1% (or by 0.001 when it is zero), one at a time."""
+    def nudge(v):
+        return v + (abs(v) * 0.001 if v else 0.001)
+    for k, v in case["expected"].items():
+        if isinstance(v, list) and v and all(isinstance(x, (int, float)) for x in v):
+            yield k, {**case["expected"], k: [nudge(v[0])] + v[1:]}
+        elif isinstance(v, (int, float)) and not isinstance(v, bool):
+            yield k, {**case["expected"], k: nudge(v)}
+
+
+def run_perturbations(M=None) -> list[tuple[str, str]]:
+    M = M or load_model()
+    return [(c["name"], k) for c in cases() for k, wrong in perturbations(c) if ok(score(M, c, wrong))]
 
 
 def fingerprint(results) -> str:
@@ -146,7 +166,15 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--swap", action="store_true")
     ap.add_argument("--mutants", action="store_true")
+    ap.add_argument("--perturb", action="store_true")
     args = ap.parse_args(argv)
+    if args.perturb:
+        total = sum(len(list(perturbations(c))) for c in cases())
+        blind = run_perturbations()
+        for name, k in blind:
+            print(f"BLIND  {name}: {k} still passes when its answer is 0.1% off")
+        print(f"Perturbed answers: {total - len(blind)}/{total} rejected")
+        return 1 if blind else 0
     if args.mutants:
         caught = run_mutants()
         for m, hit in caught.items():

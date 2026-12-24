@@ -22,7 +22,7 @@ My equity research work, including the DCF behind my Anterix BUY call, the Moody
 
 ## Known-answer evals
 
-Fourteen textbook cases in [`evals/`](evals/README.md), each worked out by hand, check every method: two DCFs, WACC, comps, three buyouts, the reverse DCF, the simulation, input checks and the BUY, HOLD, SELL lines. Several are clean identities, such as a buyout whose IRR must come out at exactly 10%. They pass 37 of 37 checks. Each case fails when scored against another case's answers, and nine planted analyst mistakes are each caught. The code before the evals scored 34 of 37, and [the failure log](evals/FAILURE_LOG.md) lists the three fixes.
+Fifteen textbook cases in [`evals/`](evals/README.md), each worked out by hand, check every method: two DCFs, WACC, comps, three buyouts, the reverse DCF, the simulation, good, bad and blank inputs and the BUY, HOLD, SELL lines. Several are clean identities, such as a buyout whose IRR must come out at exactly 10%. They pass 39 of 39 checks. Every answer nudged by 0.1% fails, each case fails when scored against another case's answers, and nine planted analyst mistakes are each caught. The code before the evals passed 11 of 15 cases, and [the failure log](evals/FAILURE_LOG.md) lists the four fixes.
 
 ## Tech
 

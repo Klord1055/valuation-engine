@@ -40,6 +40,11 @@ MAX_TAX_RATE = 0.6
 def validate(a: Assumptions) -> list[str]:
     """Plain English problems with a set of assumptions. Empty list means the model can run."""
     p = []
+    numbers = [a.revenue0, a.da_pct, a.capex_pct, a.nwc_pct, a.tax_rate, a.risk_free, a.beta, a.erp,
+               a.pre_tax_cost_debt, a.debt, a.cash, a.shares, a.price, a.terminal_growth, a.exit_multiple,
+               *a.growth, *a.ebitda_margin]
+    if not all(np.isfinite(numbers)):
+        return ["Every input must be a number; one is blank or not a number."]
     if len(a.growth) == 0 or len(a.growth) != len(a.ebitda_margin):
         p.append(f"Growth has {len(a.growth)} years and margin has {len(a.ebitda_margin)}; give one of each per year.")
     if a.revenue0 <= 0:
