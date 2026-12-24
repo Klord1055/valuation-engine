@@ -14,6 +14,10 @@ import importlib
 import ui
 importlib.reload(ui)  # pick up ui.py changes on hot redeploy
 from ui import intro, note, GOLD, GREEN, GREY, NAVY, RED, setup, takeaway, wrap
+import valuation.export
+import valuation.model
+importlib.reload(valuation.model)
+importlib.reload(valuation.export)
 from valuation.model import (SAMPLE_PEERS, Assumptions, blended_dcf, comps_value, dcf, forecast, lbo,
                              max_entry_multiple, monte_carlo, recommendation, sensitivity, solve_shift,
                              tornado, validate, wacc)
