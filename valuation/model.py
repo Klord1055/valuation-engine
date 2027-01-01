@@ -227,21 +227,23 @@ def monte_carlo(a: Assumptions, n: int = 5000, growth_sd: float = 0.03, margin_s
 
 def max_entry_multiple(a: Assumptions, leverage: float, rate: float, exit_multiple: float,
                        target_irr: float) -> float:
-    """Highest entry EV/EBITDA that still earns the target IRR, by bisection. NaN if no price works."""
-    lo, hi = leverage + 0.01, 40.0
+    """Solve for the entry multiple that earns the target IRR, or NaN if infeasible.
+
+    Debt and operating cash flows depend on leverage and EBITDA, independent of
+    entry price. Discount exit equity to get the maximum initial equity check.
+    """
+    if not np.isfinite(target_irr) or target_irr <= -1:
+        return float("nan")
     try:
-        if lbo(a, lo, leverage, rate, exit_multiple)["irr"] < target_irr:
-            return float("nan")
+        reference = lbo(a, leverage + 1.0, leverage, rate, exit_multiple)
     except ValueError:
         return float("nan")
-    for _ in range(50):
-        mid = (lo + hi) / 2
-        try:
-            ok = lbo(a, mid, leverage, rate, exit_multiple)["irr"] >= target_irr
-        except ValueError:
-            ok = False
-        lo, hi = (mid, hi) if ok else (lo, mid)
-    return lo
+    proceeds = reference["equity_out"]
+    if not np.isfinite(proceeds) or proceeds <= 0:
+        return float("nan")
+    # At one turn above leverage, initial equity equals next-year EBITDA.
+    years = len(reference["schedule"])
+    return leverage + proceeds / reference["equity_in"] / (1 + target_irr) ** years
 
 
 def recommendation(value: float, price: float, prob_up: float) -> tuple[str, str]:
